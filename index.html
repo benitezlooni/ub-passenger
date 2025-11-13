@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ub Passenger — Interfaz Principal</title>
+
+<style>
+  :root {
+    --bg: #000000;
+    --panel: #2a2a2a;
+    --text: #ffffff;
+    --gray: #cfcfcf;
+    --border: #2f2f2f;
+    --glow: rgba(245,245,245,0.55);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'SF Pro Display', Arial, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ---------------- TOP BAR ---------------- */
+  .top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: var(--bg);
+    padding: 40px 25px 15px;
+    font-size: 22px;
+    font-weight: 700;
+    border-bottom: 1px solid #333;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* -------------- SEARCH BOX ---------------- */
+  .search-box {
+    position: fixed;
+    top: 95px;
+    left: 0; right: 0;
+    width: 80%;
+    margin: 0 auto;
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 10px 20px;
+    border: 2px solid var(--border);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    z-index: 10;
+  }
+
+  .search-box input {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+  }
+
+  /* ---------------- MAPA FULLSCREEN (DEBAJO) ---------------- */
+  #map {
+    position: fixed;
+    top: 160px;      /* debajo del buscador */
+    bottom: 80px;    /* por encima del menú */
+    left: 0; right: 0;
+    width: 100%;
+    z-index: 1;
+  }
+
+  /* ----------------- BOTTOM NAV ------------------- */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 80px;
+    background: var(--bg);
+    border-top: 1px solid #333;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 10;
+  }
+
+  .nav-item {
+    color: var(--gray);
+    text-align: center;
+    font-size: 13px;
+  }
+  .nav-item.active { color: var(--text); }
+
+  /* ------------------- PANEL DE DESTINO -------------------- */
+  #panelDestino {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 100%;
+    background: rgba(0,0,0,0.95);
+    backdrop-filter: blur(6px);
+    display: none;
+    z-index: 20;
+  }
+
+  .panel-content {
+    padding: 100px 25px;
+  }
+
+  .field {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 15px;
+    margin-bottom: 15px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .field input {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    flex: 1;
+    font-size: 16px;
+    outline: none;
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 40px;
+    right: 25px;
+    background: #2a2a2a;
+    color: white;
+    padding: 10px 15px;
+    border-radius: 50px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <span>🚙 Viajes</span>
+  <span>🍲 Eats</span>
+</div>
+
+<!-- SEARCH BOX -->
+<div class="search-box" id="openDestinoPanel">
+  <svg width="22" fill="#cfcfcf" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="8" stroke="#cfcfcf" stroke-width="2" fill="none"/>
+    <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#cfcfcf" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+  <input type="text" placeholder="¿A dónde vas?" readonly />
+</div>
+
+<!-- MAPA -->
+<div id="map"></div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active">🏠<br>Inicio</div>
+  <div class="nav-item">🛠️<br>Servicios</div>
+  <div class="nav-item">📄<br>Actividad</div>
+  <div class="nav-item">👤<br>Cuenta</div>
+</div>
+
+<!-- PANEL DESTINO -->
+<div id="panelDestino">
+  <div class="close-btn" id="cerrarPanel">✕</div>
+
+  <div class="panel-content">
+    <h1>Inicia tu viaje</h1>
+
+    <div class="field">
+      <div style="width:10px;height:10px;border-radius:50%;background:#bbb;"></div>
+      <input id="origen" placeholder="Mi ubicación..." readonly />
+    </div>
+
+    <div class="field">
+      <div style="width:10px;height:10px;border-radius:2px;background:#bbb;"></div>
+      <input id="destino" placeholder="¿A dónde vas?" />
+    </div>
+  </div>
+</div>
+
+<script>
+/* ------------ PANEL DESTINO ------------ */
+const panel = document.getElementById("panelDestino");
+document.getElementById("openDestinoPanel").onclick = () => {
+  panel.style.display = "block";
+  getUserLocation();
+};
+document.getElementById("cerrarPanel").onclick = () => {
+  panel.style.display = "none";
+};
+
+/* ------------ GOOGLE MAPS ------------- */
+let map;
+
+function initMap() {
+  const centerRD = { lat: 18.4861, lng: -69.9312 };
+
+  map = new google.maps.Map(document.getElementById("map"), {
+    zoom: 13,
+    center: centerRD,
+    styles: [
+      { elementType: "geometry", stylers: [{ color: "#1d1d1d" }] },
+      { elementType: "labels.text.fill", stylers: [{ color: "#ffffff" }] },
+      { elementType: "labels.text.stroke", stylers: [{ color: "#000000" }] }
+    ]
+  });
+
+  new google.maps.Marker({
+    map,
+    position: centerRD,
+    title: "Centro RD"
+  });
+}
+
+/* ------------ UBICACIÓN REAL ------------ */
+function getUserLocation() {
+  if (!navigator.geolocation) {
+    document.getElementById("origen").value = "Ubicación no disponible";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude.toFixed(5);
+    const lng = pos.coords.longitude.toFixed(5);
+
+    document.getElementById("origen").value = `Mi ubicación (lat: ${lat}, lng: ${lng})`;
+
+    map.setCenter({ lat: parseFloat(lat), lng: parseFloat(lng) });
+
+    new google.maps.Marker({
+      map,
+      position: { lat: parseFloat(lat), lng: parseFloat(lng) },
+      title: "Tu ubicación"
+    });
+  });
+}
+</script>
+
+<!-- GOOGLE MAPS API -->
+<script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCCadBgkUps3nFXYd2m8LBoo9q2K&callback=initMap"></script>
+
+</body>
+</html>
